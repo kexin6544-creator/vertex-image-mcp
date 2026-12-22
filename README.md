@@ -1,7 +1,7 @@
 # vertex-image-mcp
 
 [![Release](https://img.shields.io/github/v/release/kexin6544-creator/vertex-image-mcp)](https://github.com/kexin6544-creator/vertex-image-mcp/releases/latest)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-orange.svg)](./LICENSE)
 
 基于 Google 官方开源 [mcp-nanobanana-go](https://github.com/GoogleCloudPlatform/genmedia-creative-studio/tree/main/experiments/mcp-genmedia/mcp-genmedia-go/mcp-nanobanana-go)（Apache 2.0）二次开发的 **Vertex AI Nano Banana 本地 STDIO MCP 服务**。
 
@@ -197,4 +197,6 @@ make npm-build  # 交叉编译 4 平台并生成 npm 分发包 -> dist/npm/
 
 ## 开源协议与致谢
 
-本项目采用 [Apache License 2.0](./LICENSE)，基于 Google 官方开源项目 [GoogleCloudPlatform/genmedia-creative-studio](https://github.com/GoogleCloudPlatform/genmedia-creative-studio) 中的 `mcp-nanobanana-go` 与 `mcp-common` 扩展开发。
+本项目新增扩展部分采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）。
+
+上游基础组件来自 Google 官方开源项目 [GoogleCloudPlatform/genmedia-creative-studio](https://github.com/GoogleCloudPlatform/genmedia-creative-studio)（`mcp-nanobanana-go` 与 `mcp-common`，Apache License 2.0），相关版权声明保留于 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

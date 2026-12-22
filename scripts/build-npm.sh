@@ -49,7 +49,7 @@ for entry in "${PLATFORMS[@]}"; do
   "name": "${PLAT_PKG_NAME}",
   "version": "${VERSION}",
   "description": "Prebuilt ${NPM_OS}/${NPM_CPU} binary for ${PKG_PREFIX}",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "os": ["${NPM_OS}"],
   "cpu": ["${NPM_CPU}"],
   "files": ["bin/"]

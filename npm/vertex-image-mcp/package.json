@@ -2,7 +2,7 @@
   "name": "vertex-image-mcp",
   "version": "0.1.0",
   "description": "Local STDIO MCP server for Google Vertex AI Nano Banana image generation, editing, batch processing, and cost protection.",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "bin": {
     "vertex-image-mcp": "bin/vertex-image-mcp.js"
   },
