@@ -7,13 +7,14 @@ description: Use vertex-image-mcp to generate, edit, upscale, layer-decompose, o
 
 Use this skill whenever the user asks to generate images, edit images, remove/make transparent backgrounds, upscale, produce layered SVGs, batch-generate visual assets, or check Nano Banana parameters and pricing via `vertex-image-mcp`.
 
-## Tool Map (5 Tools)
+## Tool Map (6 Tools)
 
 - `get_model_info`: Query supported Nano Banana models, pricing, parameter defaults, allowed values, and model-specific constraints.
 - `check_cost_and_billing`: Estimate USD cost (standard concurrent vs 50%-off `vertex_batch`) and check locked project / billing linkage / local tracked spend.
 - `generate_image`: Single-image generation and editing (text-to-image, up to 14 reference images, binary PNG mask `base_image`+`mask_image`, `task="upscale"`, `task="svg_layering"`, `background="transparent"`, `thinking_level`, `grounding`, multi-turn `previous_interaction_id`).
 - `batch_generate`: Batch generation in `concurrent` mode (default, concurrency=3, fast, standard price) or `vertex_batch` mode (~50% off, async; uses `gcs_bucket_uri` / `GENMEDIA_BUCKET` or auto-provisions `gs://vertex-image-mcp-<project-id>/`).
 - `get_batch_status`: Check status and output paths/URIs for a batch job. For completed `vertex_batch` jobs, automatically extracts and downloads generated images from GCS JSONL to `output_directory` (or `download_to`).
+- `manage_gcs_bucket`: Inspect and manage the project's GCS bucket (`list`, `usage`, `delete`, `cleanup`). Destructive actions always preview (dry-run) unless `confirm_delete=true`.
 
 ## Operating Rules
 

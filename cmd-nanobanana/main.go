@@ -128,6 +128,9 @@ func main() {
 	// 4. Cost estimation & billing/credit check (merged: estimate_cost + get_credit_balance)
 	s.AddTool(checkCostAndBillingTool(), checkCostAndBillingHandler)
 
+	// 5. GCS bucket management (list, usage, delete, cleanup with dry-run safety)
+	s.AddTool(manageGCSBucketTool(), manageGCSBucketHandler)
+
 	if err := common.ServeMCP(s, common.ServeOptions{
 		ServiceName: serviceName,
 		Version:     version,

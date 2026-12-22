@@ -12,7 +12,7 @@
 ## 核心特性
 
 - **完整保留原生参数**：覆盖 Nano Banana 3 / 2.1 / 2 / 2 Lite / Pro，支持 `1K/2K/4K/8K`、自定义 `WIDTHxHEIGHT`、14 种比例、最多 14 张参考图、透明背景（RGBA PNG）、二值 PNG 蒙版局部重绘、放大（`upscale`）、可编辑分层 SVG（`svg_layering`）、联网搜索/图片搜索、思考等级与多轮编辑。
-- **精简 5 工具设计**：高信噪比、低上下文占用，并自带**严格参数校验**（不同模型不支持的参数直接明确提示，不静默降级）。
+- **精简 6 工具设计**：高信噪比、低上下文占用，并自带**严格参数校验**（不同模型不支持的参数直接明确提示，不静默降级）。
 - **双模式批量生成**：默认 `concurrent`（并发 3 张，快、原价），按需切换 `vertex_batch`（官方 Vertex AI Batch，约五折、异步）；支持单提示词批量出图与多提示词/多参考图异构批量出图，自动编号保存。
 - **费用与账号保护**：
   - 锁定 Google Cloud 项目 ID（`VERTEX_LOCKED_PROJECT_ID`），禁止自动切到其他付费账号；
@@ -75,7 +75,7 @@ gcloud auth application-default set-quota-project 你的-GCP-项目ID
 
 ---
 
-## 5 个 MCP 工具说明
+## 6 个 MCP 工具说明
 
 | 工具 | 功能 |
 |---|---|
@@ -84,6 +84,7 @@ gcloud auth application-default set-quota-project 你的-GCP-项目ID
 | `get_batch_status` | 查询并发批量任务或官方 Vertex AI Batch 任务状态；`vertex_batch` 完成后自动从 GCS JSONL 解码并下载图片到本地目录 |
 | `get_model_info` | 实时查询支持的 Nano Banana 模型、单价、参数默认值与模型级限制 |
 | `check_cost_and_billing` | 生图前费用预估（原价/五折）+ 锁定项目、结算账号绑定与本地累计消费检查 |
+| `manage_gcs_bucket` | 管理项目 GCS 存储桶：`list` 列文件、`usage` 查容量与目录分布、`delete` / `cleanup` 清理旧缓存（默认 dry-run 预览，需 `confirm_delete=true` 才真删） |
 
 ---
 
