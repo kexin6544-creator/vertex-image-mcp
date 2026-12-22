@@ -21,6 +21,7 @@ CONCURRENCY="${VERTEX_DEFAULT_CONCURRENCY:-3}"
 OUTPUT_DIR="${VERTEX_DEFAULT_OUTPUT_DIR:-images}"
 PROXY_URL=""
 SKIP_CLIENTS="false"
+SKILL_SCOPE="global"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -32,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     --concurrency) CONCURRENCY="$2"; shift 2 ;;
     --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
     --proxy) PROXY_URL="$2"; shift 2 ;;
+    --scope) SKILL_SCOPE="$2"; shift 2 ;;
     --skip-clients) SKIP_CLIENTS="true"; shift 1 ;;
     -h|--help)
       sed -n '3,12p' "$0"
@@ -173,6 +175,25 @@ if os.path.isdir(codex_dir):
 else:
     print(f"  [SKIP] ~/.codex not found (install Codex if needed)")
 PY
+fi
+
+# 4b. Install companion vertex-image Skill (default: global for Antigravity & Codex; or --scope project)
+SKILL_SRC="${SCRIPT_DIR}/skills/vertex-image/SKILL.md"
+if [[ -f "${SKILL_SRC}" && "${SKIP_CLIENTS}" != "true" ]]; then
+  if [[ "${SKILL_SCOPE}" == "project" ]]; then
+    mkdir -p ".agents/skills/vertex-image"
+    cp "${SKILL_SRC}" ".agents/skills/vertex-image/SKILL.md"
+    echo "  [OK] Installed project-level Skill -> .agents/skills/vertex-image/SKILL.md"
+  else
+    mkdir -p "${HOME}/.gemini/config/skills/vertex-image"
+    cp "${SKILL_SRC}" "${HOME}/.gemini/config/skills/vertex-image/SKILL.md"
+    echo "  [OK] Installed global Antigravity Skill -> ${HOME}/.gemini/config/skills/vertex-image/SKILL.md"
+    if [[ -d "${HOME}/.codex" ]]; then
+      mkdir -p "${HOME}/.codex/skills/vertex-image"
+      cp "${SKILL_SRC}" "${HOME}/.codex/skills/vertex-image/SKILL.md"
+      echo "  [OK] Installed global Codex Skill -> ${HOME}/.codex/skills/vertex-image/SKILL.md"
+    fi
+  fi
 fi
 
 # 5. Check gcloud & ADC status

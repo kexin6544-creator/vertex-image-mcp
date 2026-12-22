@@ -88,7 +88,19 @@ func main() {
 		log.Printf("No GOOGLE_CLOUD_PROJECT / VERTEX_LOCKED_PROJECT_ID set yet; read-only tools (list_models, get_parameters, estimate_cost, get_credit_balance) are active, generation tools will require project configuration.")
 	}
 
-	s := server.NewMCPServer("vertex-image-mcp", version, server.WithResourceCapabilities(true, true))
+	s := server.NewMCPServer(
+		"vertex-image-mcp",
+		version,
+		server.WithResourceCapabilities(true, true),
+		server.WithInstructions(
+			"Vertex AI Nano Banana image generation MCP server (strictly Vertex AI ADC, never API-key fallback). "+
+				"Workflow rules: "+
+				"(1) Call get_model_info before guessing model-specific resolutions, aspect ratios, background, or task support. "+
+				"(2) Call check_cost_and_billing before generating 4K/8K images or batches. "+
+				"(3) Use generate_image for single generation/editing (saves to ./images by default), batch_generate with mode='concurrent' (default concurrency=3) for fast batches, or mode='vertex_batch' (~50% off, requires GCS bucket) for large async batches. "+
+				"(4) If blocked by the $1.00/task or batch-count safety cap, show the estimated cost to the user and only pass confirm_over_limit=true after explicit user approval.",
+		),
+	)
 
 	// Upstream resource: machine-readable capability matrix.
 	s.AddResource(mcp.NewResource(
