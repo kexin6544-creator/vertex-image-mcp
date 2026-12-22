@@ -1,0 +1,12 @@
+bin/
+dist/
+npm/platforms/
+node_modules/
+.env
+*.env
+!config.env.example
+.DS_Store
+*.log
+*.bak*
+credentials*.json
+service-account*.json

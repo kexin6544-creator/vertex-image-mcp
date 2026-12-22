@@ -1,0 +1,31 @@
+{
+  "name": "vertex-image-mcp",
+  "version": "0.1.0",
+  "description": "Local STDIO MCP server for Google Vertex AI Nano Banana image generation, editing, batch processing, and cost protection.",
+  "license": "Apache-2.0",
+  "bin": {
+    "vertex-image-mcp": "bin/vertex-image-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "vertex-ai",
+    "gemini",
+    "nano-banana",
+    "image-generation",
+    "antigravity",
+    "codex"
+  ],
+  "optionalDependencies": {
+    "vertex-image-mcp-darwin-arm64": "0.1.0",
+    "vertex-image-mcp-darwin-x64": "0.1.0",
+    "vertex-image-mcp-linux-x64": "0.1.0",
+    "vertex-image-mcp-win32-x64": "0.1.0"
+  }
+}
