@@ -12,8 +12,8 @@ Use this skill whenever the user asks to generate images, edit images, remove/ma
 - `get_model_info`: Query supported Nano Banana models, pricing, parameter defaults, allowed values, and model-specific constraints.
 - `check_cost_and_billing`: Estimate USD cost (standard concurrent vs 50%-off `vertex_batch`) and check locked project / billing linkage / local tracked spend.
 - `generate_image`: Single-image generation and editing (text-to-image, up to 14 reference images, binary PNG mask `base_image`+`mask_image`, `task="upscale"`, `task="svg_layering"`, `background="transparent"`, `thinking_level`, `grounding`, multi-turn `previous_interaction_id`).
-- `batch_generate`: Batch generation in `concurrent` mode (default, concurrency=3, fast, standard price) or `vertex_batch` mode (~50% off, async, requires GCS bucket).
-- `get_batch_status`: Check status and output paths/URIs for a batch job.
+- `batch_generate`: Batch generation in `concurrent` mode (default, concurrency=3, fast, standard price) or `vertex_batch` mode (~50% off, async; uses `gcs_bucket_uri` / `GENMEDIA_BUCKET` or auto-provisions `gs://vertex-image-mcp-<project-id>/`).
+- `get_batch_status`: Check status and output paths/URIs for a batch job. For completed `vertex_batch` jobs, automatically extracts and downloads generated images from GCS JSONL to `output_directory` (or `download_to`).
 
 ## Operating Rules
 

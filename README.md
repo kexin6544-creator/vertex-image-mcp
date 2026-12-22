@@ -80,8 +80,8 @@ gcloud auth application-default set-quota-project 你的-GCP-项目ID
 | 工具 | 功能 |
 |---|---|
 | `generate_image` | 单张生图与图片编辑（文本生图、参考图编辑、二值 PNG 蒙版、`upscale`、`svg_layering`、透明背景、多轮编辑），默认保存至当前目录的 `images/` |
-| `batch_generate` | 批量生成：支持 `concurrent`（默认并发 3 张，原价）与 `vertex_batch`（官方 Vertex AI Batch，约五折，需 GCS Bucket） |
-| `get_batch_status` | 查询并发批量任务或官方 Vertex AI Batch 任务状态与输出路径 |
+| `batch_generate` | 批量生成：支持 `concurrent`（默认并发 3 张，原价）与 `vertex_batch`（官方 Vertex AI Batch，约五折；未指定 `gcs_bucket_uri` / `GENMEDIA_BUCKET` 时自动创建项目专属桶 `gs://vertex-image-mcp-<project-id>/`） |
+| `get_batch_status` | 查询并发批量任务或官方 Vertex AI Batch 任务状态；`vertex_batch` 完成后自动从 GCS JSONL 解码并下载图片到本地目录 |
 | `get_model_info` | 实时查询支持的 Nano Banana 模型、单价、参数默认值与模型级限制 |
 | `check_cost_and_billing` | 生图前费用预估（原价/五折）+ 锁定项目、结算账号绑定与本地累计消费检查 |
 
@@ -166,7 +166,9 @@ VERTEX_MAX_BATCH_COUNT = "20"
 | `VERTEX_MAX_COST_USD` | `1.0` | 单次任务预估消费上限（美元） |
 | `VERTEX_MAX_BATCH_COUNT` | `20` | 单批最大生图张数 |
 | `VERTEX_CREDIT_BUDGET_USD` | 无 | 可选，本地累计预估消费硬上限（美元） |
-| `GENMEDIA_BUCKET` | 无 | 可选，默认 GCS 存储桶（`vertex_batch` 模式必需） |
+| `GENMEDIA_BUCKET` | 自动创建 | 可选，默认 GCS 存储桶；`vertex_batch` 未传时自动使用/创建 `vertex-image-mcp-<project-id>` |
+| `VERTEX_AUTO_CREATE_BUCKET` | `true` | `vertex_batch` 未指定存储桶时是否自动创建项目专属 GCS 桶（设为 `false` 可关闭） |
+| `VERTEX_BATCH_BUCKET_LOCATION` | `US` | 自动创建 GCS 桶的区域（默认 `US` 多区域） |
 | `MCP_OUTPUT_ROOT` | 当前目录 | 允许写入本地文件的根目录边界（建议设为你的 `$HOME`） |
 
 > 也可以统一写在 `~/.vertex-image-mcp/config.env`（参考 [config.env.example](./config.env.example)），三端自动共享读取。

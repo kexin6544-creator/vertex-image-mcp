@@ -58,6 +58,8 @@ type batchJobRecord struct {
 	Failed            int               `json:"failed"`
 	EstimatedTotalUSD float64           `json:"estimated_total_usd"`
 	OutputDirectory   string            `json:"output_directory,omitempty"`
+	OutputFilename    string            `json:"output_filename,omitempty"`
+	DownloadedFiles   []string          `json:"downloaded_files,omitempty"`
 	VertexJobName     string            `json:"vertex_job_name,omitempty"`
 	InputGCSURI       string            `json:"input_gcs_uri,omitempty"`
 	OutputGCSURI      string            `json:"output_gcs_uri,omitempty"`
@@ -93,7 +95,7 @@ func loadBatchRecord(stateDir, batchID string) (*batchJobRecord, error) {
 func batchGenerateTool() mcp.Tool {
 	return mcp.NewTool(
 		"batch_generate",
-		mcp.WithDescription("Batch generate multiple images with Nano Banana models. Supports two modes: (1) 'concurrent' (default, fast, standard price, default concurrency=3), and (2) 'vertex_batch' (official Vertex AI Batch Prediction, ~50% off, async typically <24h, requires gcs_bucket_uri or GENMEDIA_BUCKET). Supports either repeating one prompt `count` times OR providing an `items` array with per-image prompts, reference images, and parameters. Enforces cost estimation and safety caps before execution."),
+		mcp.WithDescription("Batch generate multiple images with Nano Banana models. Supports two modes: (1) 'concurrent' (default, fast, standard price, default concurrency=3), and (2) 'vertex_batch' (official Vertex AI Batch Prediction, ~50% off, async typically <24h; uses gcs_bucket_uri / GENMEDIA_BUCKET or auto-creates gs://vertex-image-mcp-<project-id>/). Supports either repeating one prompt `count` times OR providing an `items` array with per-image prompts, reference images, and parameters. Enforces cost estimation and safety caps before execution."),
 		mcp.WithString("mode", mcp.DefaultString("concurrent"), mcp.Description("Batch execution mode: 'concurrent' (default, fast, standard pricing) or 'vertex_batch' (official Vertex AI Batch API, ~50% off, requires GCS bucket).")),
 		mcp.WithNumber("concurrency", mcp.Description("Max parallel requests in 'concurrent' mode (default 3, range 1-10).")),
 		mcp.WithString("prompt", mcp.Description("Shared prompt when generating `count` variations (or fallback prompt for `items`).")),
@@ -118,8 +120,10 @@ func batchGenerateTool() mcp.Tool {
 func getBatchStatusTool() mcp.Tool {
 	return mcp.NewTool(
 		"get_batch_status",
-		mcp.WithDescription("Query the status, progress, saved files, or Vertex AI Batch Job state for a batch created by batch_generate."),
+		mcp.WithDescription("Query the status, progress, saved files, or Vertex AI Batch Job state for a batch created by batch_generate. When a vertex_batch job succeeds, automatically extracts and downloads generated images from GCS JSONL into output_directory (or download_to)."),
 		mcp.WithString("batch_id", mcp.Required(), mcp.Description("The batch_id returned by batch_generate, or a full Vertex AI batch job resource name (projects/.../locations/.../batchPredictionJobs/...).")),
+		mcp.WithBoolean("download", mcp.Description("Optional (vertex_batch only). Automatically download and extract generated images from GCS when job state is JOB_STATE_SUCCEEDED (default true).")),
+		mcp.WithString("download_to", mcp.Description("Optional (vertex_batch only). Override local directory to save extracted images (defaults to the output_directory passed to batch_generate, or ./images).")),
 	)
 }
 
@@ -180,7 +184,11 @@ func batchGenerateHandler(ctx context.Context, request mcp.CallToolRequest) (*mc
 	gcsBucketURI := resolveGCSBucket(args)
 
 	if mode == "vertex_batch" {
-		return runVertexBatch(ctx, client, batchID, parsedItems, itemEstimates, totalEstUSD, gcsBucketURI)
+		basePrefix := strings.TrimSpace(common.ResolveOutputFilename(args))
+		if basePrefix != "" {
+			basePrefix = strings.TrimSuffix(basePrefix, filepath.Ext(basePrefix))
+		}
+		return runVertexBatch(ctx, client, batchID, parsedItems, itemEstimates, totalEstUSD, gcsBucketURI, outputDir, basePrefix)
 	}
 
 	return runConcurrentBatch(ctx, client, batchID, concurrency, itemArgsList, parsedItems, itemEstimates, totalEstUSD, outputDir, gcsBucketURI)
@@ -345,12 +353,14 @@ func runVertexBatch(
 	itemEstimates []float64,
 	totalEstUSD float64,
 	gcsBucketURI string,
+	outputDir string,
+	outputFilename string,
 ) (*mcp.CallToolResult, error) {
-	if gcsBucketURI == "" {
-		return mcp.NewToolResultError(
-			"mode='vertex_batch' requires a GCS bucket for JSONL input/output. Pass 'gcs_bucket_uri' (e.g. 'gs://your-bucket/batch/') or set GENMEDIA_BUCKET.",
-		), nil
+	resolvedBucketURI, err := ensureVertexBatchBucket(ctx, policyConfig.ProjectID, gcsBucketURI)
+	if err != nil {
+		return mcp.NewToolResultError(err.Error()), nil
 	}
+	gcsBucketURI = resolvedBucketURI
 
 	// Vertex AI Batch Prediction runs one model per job; verify all items share a single model.
 	model := parsedItems[0].Model
@@ -467,6 +477,8 @@ func runVertexBatch(
 		Status:            string(job.State),
 		TotalItems:        len(parsedItems),
 		EstimatedTotalUSD: totalEstUSD,
+		OutputDirectory:   outputDir,
+		OutputFilename:    outputFilename,
 		VertexJobName:     job.Name,
 		InputGCSURI:       inputURI,
 		OutputGCSURI:      outputPrefix,
@@ -480,14 +492,23 @@ func runVertexBatch(
 }
 
 func getBatchStatusHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	batchID := strings.TrimSpace(stringArgOr(request.GetArguments(), "batch_id", ""))
+	args := request.GetArguments()
+	batchID := strings.TrimSpace(stringArgOr(args, "batch_id", ""))
 	if batchID == "" {
 		return mcp.NewToolResultError("batch_id is required"), nil
 	}
 
+	download := true
+	if rawDL, present := args["download"]; present {
+		if b, ok := rawDL.(bool); ok {
+			download = b
+		}
+	}
+	downloadTo := strings.TrimSpace(stringArgOr(args, "download_to", ""))
+
 	// Direct Vertex AI resource name lookup.
 	if strings.HasPrefix(batchID, "projects/") {
-		return fetchVertexBatchStatus(ctx, batchID, nil)
+		return fetchVertexBatchStatus(ctx, batchID, nil, download, downloadTo)
 	}
 
 	rec, err := loadBatchRecord(policyConfig.StateDir, batchID)
@@ -496,14 +517,14 @@ func getBatchStatusHandler(ctx context.Context, request mcp.CallToolRequest) (*m
 	}
 
 	if rec.Mode == "vertex_batch" && rec.VertexJobName != "" {
-		return fetchVertexBatchStatus(ctx, rec.VertexJobName, rec)
+		return fetchVertexBatchStatus(ctx, rec.VertexJobName, rec, download, downloadTo)
 	}
 
 	b, _ := json.MarshalIndent(rec, "", "  ")
 	return mcp.NewToolResultText(string(b)), nil
 }
 
-func fetchVertexBatchStatus(ctx context.Context, jobName string, rec *batchJobRecord) (*mcp.CallToolResult, error) {
+func fetchVertexBatchStatus(ctx context.Context, jobName string, rec *batchJobRecord, download bool, downloadTo string) (*mcp.CallToolResult, error) {
 	if err := policyConfig.ValidateProjectLock(); err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
 	}
@@ -537,7 +558,50 @@ func fetchVertexBatchStatus(ctx context.Context, jobName string, rec *batchJobRe
 		resp["batch_id"] = rec.BatchID
 		resp["estimated_total_usd"] = rec.EstimatedTotalUSD
 		resp["total_items"] = rec.TotalItems
+		resp["output_directory"] = rec.OutputDirectory
 	}
+
+	// Automatically extract & download generated images from GCS JSONL once succeeded.
+	if download && string(job.State) == "JOB_STATE_SUCCEEDED" {
+		outGCS := ""
+		if job.Dest != nil && job.Dest.GCSURI != "" {
+			outGCS = job.Dest.GCSURI
+		} else if rec != nil {
+			outGCS = rec.OutputGCSURI
+		}
+		targetDir := downloadTo
+		if targetDir == "" && rec != nil && rec.OutputDirectory != "" {
+			targetDir = rec.OutputDirectory
+		}
+		if targetDir == "" {
+			targetDir = policyConfig.DefaultOutputDir
+		}
+		prefix := "vertex_batch"
+		if rec != nil && rec.OutputFilename != "" {
+			prefix = rec.OutputFilename
+		} else if rec != nil && rec.BatchID != "" {
+			prefix = rec.BatchID
+		}
+
+		if outGCS != "" {
+			saved, dlErrs, dlErr := downloadVertexBatchOutputs(ctx, outGCS, targetDir, prefix)
+			if dlErr != nil {
+				resp["download_error"] = dlErr.Error()
+			} else {
+				resp["downloaded_count"] = len(saved)
+				resp["downloaded_files"] = saved
+				if len(dlErrs) > 0 {
+					resp["download_warnings"] = dlErrs
+				}
+				if rec != nil {
+					rec.DownloadedFiles = saved
+					rec.Succeeded = len(saved)
+					saveBatchRecord(policyConfig.StateDir, rec)
+				}
+			}
+		}
+	}
+
 	b, _ := json.MarshalIndent(resp, "", "  ")
 	return mcp.NewToolResultText(string(b)), nil
 }

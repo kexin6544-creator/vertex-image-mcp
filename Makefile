@@ -1,4 +1,4 @@
-VERSION ?= 0.1.0
+VERSION ?= 0.2.0
 OS := $(shell go env GOOS)
 ARCH := $(shell go env GOARCH)
 DIST_NAME := vertex-image-mcp-$(VERSION)-$(OS)-$(ARCH)
